@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Brgy. ErMeataño Grill &amp; Restaurant — Smart Menu</title>
+  <meta name="description" content="Browse the Brgy. ErMeataño Grill & Restaurant menu — smoked meats, lechon, crispies, ihaw-ihaw, beer buckets and more. Build your order and show it to our staff.">
+  <meta name="theme-color" content="#322924">
+  <link rel="icon" href="assets/img/logo-wide.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Intro loader -->
+  <div id="loader" aria-hidden="true">
+    <div class="loader-inner">
+      <img src="assets/img/logo-big.jpg" alt="">
+      <div class="loader-bar"><span></span></div>
+      <p>Firing up the smoker…</p>
+    </div>
+  </div>
+
+  <!-- Top bar -->
+  <header class="topbar" id="topbar">
+    <a href="#top" class="topbar-logo" aria-label="Back to top">
+      <img src="assets/img/logo-wide.jpg" alt="Brgy. ErMeataño Grill &amp; Restaurant">
+    </a>
+    <div class="topbar-actions">
+      <span class="table-pill" id="tablePill" hidden></span>
+      <button class="icon-btn" id="searchBtn" aria-label="Search the menu">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      </button>
+      <button class="icon-btn cart-btn" id="cartBtn" aria-label="Open your order">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6.2"/><circle cx="10" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/></svg>
+        <span class="badge" id="cartCount">0</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <canvas id="embers" aria-hidden="true"></canvas>
+      <div class="smoke" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="hero-content">
+        <img class="hero-logo" src="assets/img/logo-big.jpg" alt="Brgy. ErMeataño Grill &amp; Restaurant">
+        <h1 class="hero-title" aria-label="Menu">
+          <span>M</span><span>E</span><span>N</span><span>U</span>
+        </h1>
+        <p class="hero-sub">Smoked low &amp; slow. Served hot. <br>Tap any dish to add it to your order.</p>
+        <div class="hero-ctas">
+          <a href="#menu" class="btn btn-red">Browse the menu</a>
+          <button class="btn btn-ghost" id="heroSearch">Search a dish</button>
+        </div>
+        <div class="live-chips" id="liveChips"></div>
+      </div>
+      <a href="#menu" class="scroll-cue" aria-label="Scroll to menu"><span></span></a>
+    </section>
+
+    <!-- Promo marquee -->
+    <div class="marquee" aria-label="Promos">
+      <div class="marquee-track" id="marqueeTrack"></div>
+    </div>
+
+    <!-- Featured -->
+    <section class="featured reveal">
+      <div class="ribbon-head"><h2>Must Try</h2></div>
+      <div class="featured-scroller" id="featured"></div>
+    </section>
+
+    <!-- Category nav -->
+    <nav class="catnav" id="catnav" aria-label="Menu categories">
+      <div class="catnav-track" id="catnavTrack"></div>
+    </nav>
+
+    <!-- Menu -->
+    <section id="menu" class="menu"></section>
+
+    <!-- Rooms -->
+    <section id="rooms" class="rooms reveal">
+      <div class="section-head"><h2>Rooms</h2><span class="line"></span></div>
+      <div class="rooms-grid" id="roomsGrid"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <img src="assets/img/smoker.jpg" alt="" class="footer-art" aria-hidden="true">
+    <img src="assets/img/logo-wide.jpg" alt="Brgy. ErMeataño" class="footer-logo">
+    <p class="allergen"><strong>Allergen notice:</strong> Our kitchen handles nuts, shellfish, dairy, gluten, and more. Please inform us of any allergies before ordering.</p>
+    <p class="muted">Prices are in Philippine pesos and exclusive of 8% service charge.</p>
+    <p class="contact">
+      <a href="tel:09065001500">📞 0906 500 1500</a>
+      <a href="mailto:brgyermeatano@gmail.com">✉️ brgyermeatano@gmail.com</a>
+    </p>
+  </footer>
+
+  <!-- Floating order bar -->
+  <button class="orderbar" id="orderbar" hidden>
+    <span class="orderbar-count" id="orderbarCount">0</span>
+    <span>View order</span>
+    <strong id="orderbarTotal">₱0</strong>
+  </button>
+
+  <!-- Item modal -->
+  <div class="sheet-backdrop" id="itemBackdrop" hidden></div>
+  <div class="sheet item-sheet" id="itemSheet" role="dialog" aria-modal="true" aria-labelledby="itemName" hidden>
+    <button class="sheet-close" data-close aria-label="Close">✕</button>
+    <div class="item-media" id="itemMedia"></div>
+    <div class="item-body">
+      <div class="item-cat" id="itemCat"></div>
+      <h3 id="itemName"></h3>
+      <p class="item-desc" id="itemDesc"></p>
+      <div class="item-options" id="itemOptions"></div>
+      <label class="note-label" for="itemNote">Special instructions</label>
+      <textarea id="itemNote" rows="2" maxlength="140" placeholder="e.g. extra spicy, no onions"></textarea>
+      <div class="item-actions">
+        <div class="stepper">
+          <button type="button" id="qtyMinus" aria-label="Decrease quantity">−</button>
+          <span id="qtyVal">1</span>
+          <button type="button" id="qtyPlus" aria-label="Increase quantity">+</button>
+        </div>
+        <button class="btn btn-red btn-add" id="addToOrder">Add · <span id="addPrice">₱0</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cart drawer -->
+  <div class="sheet-backdrop" id="cartBackdrop" hidden></div>
+  <aside class="drawer" id="cartDrawer" role="dialog" aria-modal="true" aria-labelledby="cartTitle" hidden>
+    <div class="drawer-head">
+      <h3 id="cartTitle">Your Order</h3>
+      <button class="sheet-close static" data-close aria-label="Close">✕</button>
+    </div>
+    <div class="drawer-body" id="cartBody"></div>
+    <div class="drawer-foot" id="cartFoot">
+      <div class="fields">
+        <label>Table no.
+          <input id="tableInput" inputmode="numeric" maxlength="4" placeholder="e.g. 7">
+        </label>
+        <label>Name
+          <input id="nameInput" maxlength="30" placeholder="Optional">
+        </label>
+      </div>
+      <div class="totals">
+        <div><span>Subtotal</span><span id="subTotal">₱0</span></div>
+        <div><span>Service charge (8%)</span><span id="svcTotal">₱0</span></div>
+        <div class="grand"><span>Total</span><span id="grandTotal">₱0</span></div>
+      </div>
+      <button class="btn btn-red btn-block" id="placeOrder">Review &amp; place order</button>
+      <button class="link-btn" id="clearCart">Clear order</button>
+    </div>
+  </aside>
+
+  <!-- Order ticket -->
+  <div class="ticket-wrap" id="ticketWrap" hidden>
+    <div class="ticket" role="dialog" aria-modal="true" aria-labelledby="ticketTitle">
+      <img src="assets/img/logo-wide.jpg" alt="" class="ticket-logo">
+      <h3 id="ticketTitle">Order Ticket</h3>
+      <div class="ticket-meta" id="ticketMeta"></div>
+      <div class="ticket-lines" id="ticketLines"></div>
+      <div class="ticket-totals" id="ticketTotals"></div>
+      <p class="ticket-hint">Show this screen to our staff, or send it to us by SMS.</p>
+      <div class="ticket-actions">
+        <a class="btn btn-red" id="smsOrder" href="#">Send via SMS</a>
+        <button class="btn btn-ghost" id="copyOrder">Copy</button>
+      </div>
+      <button class="link-btn" id="ticketDone">Back to menu</button>
+    </div>
+  </div>
+
+  <!-- Search -->
+  <div class="search-overlay" id="searchOverlay" hidden>
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="searchInput" type="search" placeholder="Search sisig, lechon, beer…" autocomplete="off" aria-label="Search the menu">
+      <button class="link-btn" id="searchClose">Cancel</button>
+    </div>
+    <div class="search-results" id="searchResults"></div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/menu-data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
