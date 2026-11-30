@@ -10,7 +10,7 @@
   const peso = (n) => "₱" + Math.round(n).toLocaleString("en-PH");
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const FLAME = `<svg class="flame anim" viewBox="0 0 14 16" aria-label="Hot pick"><path d="M7 0c1 3 5 5 5 9.5A5 5 0 0 1 7 16a5 5 0 0 1-5-6.5C2.6 7 4 6 4 4c1.5 1 2 2.5 2 4 1-1.5 1.5-4 1-8z"/></svg>`;
+  const FLAME = `<svg class="flame" viewBox="0 0 14 16" aria-label="Hot pick"><path d="M7 0c1 3 5 5 5 9.5A5 5 0 0 1 7 16a5 5 0 0 1-5-6.5C2.6 7 4 6 4 4c1.5 1 2 2.5 2 4 1-1.5 1.5-4 1-8z"/></svg>`;
 
   /* ---------- Index items ---------- */
   const ITEMS = {};
@@ -66,8 +66,8 @@
 
   /* ---------- Render: menu ---------- */
   function thumbHTML(it, cls = "thumb") {
-    if (it.img) return `<div class="${cls}"><img src="${IMG(it.img)}" alt="" loading="lazy"></div>`;
-    return `<div class="${cls} ph"><img src="${PH_IMG}" alt="" loading="lazy"><span class="initial">${esc(it.name[0])}</span></div>`;
+    if (it.img) return `<div class="${cls}"><img src="${IMG(it.img)}" alt="" loading="lazy" decoding="async"></div>`;
+    return `<div class="${cls} ph"><img src="${PH_IMG}" alt="" loading="lazy" decoding="async"><span class="initial">${esc(it.name[0])}</span></div>`;
   }
   function cardHTML(it, i = 0) {
     const na = availability(it);
@@ -101,7 +101,7 @@
 
     const featured = MENU.flatMap((c) => c.items).filter((it) => it.img && it.tag && !/Happy/.test(it.name));
     $("#featured").innerHTML = featured.map((it) => `<button class="feat-card" data-id="${it.id}">
-      <img src="${IMG(it.img)}" alt="" loading="lazy">
+      <img src="${IMG(it.img)}" alt="" loading="lazy" decoding="async">
       <span class="tag tag-top tag" style="position:absolute;top:12px;left:12px">${esc(it.tag)}</span>
       <div class="feat-info"><h4>${esc(it.name)}</h4><span class="price">${it.options ? "from " : ""}${peso(minPrice(it))}</span></div>
     </button>`).join("");
@@ -145,43 +145,61 @@
     $$(".cat, #rooms").forEach((s) => spy.observe(s));
 
     const topbar = $("#topbar");
-    const onScroll = () => topbar.classList.toggle("scrolled", scrollY > 40);
+    let scrolled = null;
+    const onScroll = () => { const v = scrollY > 40; if (v !== scrolled) { scrolled = v; topbar.classList.toggle("scrolled", v); } };
     addEventListener("scroll", onScroll, { passive: true });
     onScroll();
   }
 
-  /* ---------- Embers ---------- */
+  /* ---------- Embers (cheap: one pre-rendered sprite, ~30fps, paused off-screen) ---------- */
   function embers() {
     const c = $("#embers");
     if (!c || reduceMotion) return;
     const ctx = c.getContext("2d");
-    let w, h, dpr, parts = [], running = true;
-    const resize = () => {
-      dpr = Math.min(devicePixelRatio || 1, 2);
-      w = c.clientWidth; h = c.clientHeight;
-      c.width = w * dpr; c.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
-    const spawn = () => ({ x: Math.random() * w, y: h + 10, r: Math.random() * 2.2 + .6, vy: Math.random() * .9 + .4, vx: (Math.random() - .5) * .4, life: 0, max: 220 + Math.random() * 200, hue: 20 + Math.random() * 25, ph: Math.random() * 6 });
-    resize(); addEventListener("resize", resize);
-    const N = Math.min(70, Math.round(w / 12));
-    for (let i = 0; i < N; i++) { const p = spawn(); p.y = Math.random() * h; p.life = Math.random() * p.max; parts.push(p); }
-    new IntersectionObserver(([e]) => { running = e.isIntersecting; if (running) requestAnimationFrame(tick); }).observe(c);
-    function tick() {
-      if (!running) return;
+    const lowEnd = (navigator.hardwareConcurrency || 4) <= 4 || innerWidth < 700;
+    // glow sprite drawn once; replaces per-particle shadowBlur, which is very slow
+    const sprite = document.createElement("canvas");
+    sprite.width = sprite.height = 32;
+    const sg = sprite.getContext("2d"), g = sg.createRadialGradient(16, 16, 0, 16, 16, 16);
+    g.addColorStop(0, "rgba(255,220,140,1)"); g.addColorStop(.25, "rgba(255,140,40,.9)"); g.addColorStop(1, "rgba(255,80,0,0)");
+    sg.fillStyle = g; sg.fillRect(0, 0, 32, 32);
+
+    let w, h, parts = [], visible = true, raf = 0, last = 0;
+    const resize = () => { w = c.width = c.clientWidth; h = c.height = c.clientHeight; }; // 1x DPR is plenty for soft dots
+    const spawn = () => ({ x: Math.random() * w, y: h + 10, s: Math.random() * 7 + 4, vy: Math.random() * 40 + 25, vx: (Math.random() - .5) * 14, t: 0, max: Math.random() * 5 + 5, ph: Math.random() * 6 });
+    resize();
+    let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(resize, 150); }, { passive: true });
+    const N = lowEnd ? 22 : 40;
+    for (let i = 0; i < N; i++) { const p = spawn(); p.y = Math.random() * h; p.t = Math.random() * p.max; parts.push(p); }
+
+    function tick(now) {
+      raf = 0;
+      if (!visible || document.hidden) return;
+      raf = requestAnimationFrame(tick);
+      const dt = (now - last) / 1000;
+      if (dt < 1 / 31) return;               // cap at ~30fps
+      last = now;
+      const step = Math.min(dt, .1);
       ctx.clearRect(0, 0, w, h);
-      ctx.globalCompositeOperation = "lighter";
-      parts.forEach((p, i) => {
-        p.life++; p.y -= p.vy; p.x += p.vx + Math.sin((p.life + p.ph * 50) / 30) * .3;
-        const a = Math.max(0, 1 - p.life / p.max);
-        ctx.beginPath();
-        ctx.fillStyle = `hsla(${p.hue},100%,60%,${a})`;
-        ctx.shadowColor = `hsla(${p.hue},100%,50%,${a})`; ctx.shadowBlur = 8;
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
-        if (p.life > p.max || p.y < -10) parts[i] = spawn();
-      });
-      requestAnimationFrame(tick);
+      for (let i = 0; i < parts.length; i++) {
+        const p = parts[i];
+        p.t += step; p.y -= p.vy * step; p.x += (p.vx + Math.sin(p.t * 2 + p.ph) * 10) * step;
+        if (p.t > p.max || p.y < -10) { parts[i] = spawn(); continue; }
+        ctx.globalAlpha = 1 - p.t / p.max;
+        ctx.drawImage(sprite, p.x - p.s / 2, p.y - p.s / 2, p.s, p.s);
+      }
+      ctx.globalAlpha = 1;
     }
-    requestAnimationFrame(tick);
+    const start = () => { if (!raf && visible && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(tick); } };
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; start(); }).observe(c);
+    document.addEventListener("visibilitychange", start);
+    start();
+  }
+
+  /* Pause decorative CSS loops while they're off-screen */
+  function pauseOffscreen() {
+    const io = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle("paused", !e.isIntersecting)));
+    $$(".hero, .marquee").forEach((el) => io.observe(el));
   }
 
   /* ---------- Modal helpers ---------- */
@@ -397,7 +415,8 @@
   renderTablePill();
   setupObservers();
   embers();
-  const finish = () => { $("#loader").classList.add("done"); document.body.classList.add("ready"); };
+  pauseOffscreen();
+  const finish = () => { const L = $("#loader"); if (L.classList.contains("done")) return; L.classList.add("done"); setTimeout(() => { L.hidden = true; }, 700); document.body.classList.add("ready"); };
   if (document.readyState === "complete") setTimeout(finish, 600);
   else addEventListener("load", () => setTimeout(finish, 500));
   setTimeout(finish, 3500); // never block on slow images
